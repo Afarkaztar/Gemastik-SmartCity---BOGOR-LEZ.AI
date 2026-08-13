@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B5D3B">
+<title>Bogor LEZ AI — Prototipe Aplikasi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#152019;
+    --forest:#0B5D3B;
+    --forest-dark:#073D28;
+    --forest-soft:#DCEBE2;
+    --mint:#4FA97C;
+    --mint-light:#9FD3B7;
+    --paper:#F5F4EF;
+    --card:#FFFFFF;
+    --mist:#E5E4DD;
+    --muted:#767F77;
+    --amber:#D99A32;
+    --amber-bg:#FBF1DD;
+    --coral:#D96A3A;
+    --coral-bg:#FBE7DD;
+    --shadow: 0 20px 40px -18px rgba(11,42,28,.35);
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    height:100%;
+    background:var(--paper);
+    font-family:'Plus Jakarta Sans', sans-serif;
+    color:var(--ink);
+    overscroll-behavior-y:contain;
+  }
+  body{ width:100%; }
+  .mono{ font-family:'Space Mono', monospace; }
+
+  /* ===== app shell (fills real device viewport, no chrome) ===== */
+  .app{
+    position:relative;
+    width:100%;
+    height:100dvh;
+    background:var(--paper);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* ===== app bar ===== */
+  .appbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:calc(env(safe-area-inset-top, 0px) + 14px) 20px 14px;
+    flex-shrink:0;
+    background:var(--paper);
+    position:relative;
+    z-index:5;
+  }
+  .appbar .brand{ display:flex; align-items:center; gap:9px; }
+  .appbar .brand .mark{ width:26px; height:26px; }
+  .appbar .brand .title{
+    font-weight:800; font-size:15px; letter-spacing:-.01em;
+    line-height:1.1;
+  }
+  .appbar .brand .title small{
+    display:block; font-weight:600; font-size:9.5px; letter-spacing:.16em;
+    color:var(--muted); text-transform:uppercase; margin-top:1px;
+  }
+  .bell-btn{
+    width:36px; height:36px; border-radius:50%;
+    background:var(--card); border:1px solid var(--mist);
+    display:flex; align-items:center; justify-content:center;
+    position:relative; flex-shrink:0; cursor:pointer;
+  }
+  .bell-btn .dot{
+    position:absolute; top:8px; right:9px; width:7px; height:7px;
+    background:var(--coral); border-radius:50%; border:1.5px solid var(--card);
+  }
+
+  /* ===== tab content ===== */
+  .tabs{ flex:1; min-height:0; position:relative; }
+  .tab{
+    position:absolute; inset:0;
+    overflow-y:auto;
+    padding:2px 20px 26px;
+    display:none;
+    animation:fadeIn .35s ease;
+  }
+  .tab.active{ display:block; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+  .tab::-webkit-scrollbar{ width:0; }
+
+  .section-title{
+    font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--forest-dark); margin:22px 2px 12px;
+  }
+  .section-title.first{ margin-top:4px; }
+
+  /* ===== bottom nav ===== */
+  .navbar{
+    display:flex; align-items:stretch; justify-content:space-around;
+    padding:10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
+    border-top:1px solid var(--mist);
+    background:var(--card);
+    flex-shrink:0;
+    position:relative;
+    z-index:5;
+  }
+  .nav-btn{
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    background:none; border:none; cursor:pointer;
+    color:var(--muted); padding:4px 10px;
+    font-family:'Plus Jakarta Sans', sans-serif;
+    font-size:10.5px; font-weight:600;
+    transition:color .2s ease;
+  }
+  .nav-btn svg{ transition:all .2s ease; }
+  .nav-btn.active{ color:var(--forest); }
+  .nav-btn.active svg{ transform:translateY(-1px); }
+
+  /* ===================== HOME ===================== */
+  .greeting{ font-size:19px; font-weight:800; letter-spacing:-.01em; }
+  .greeting-sub{ font-size:12.5px; color:var(--muted); margin-top:2px; }
+
+  .aqi-card{
+    margin-top:16px;
+    background:linear-gradient(155deg, var(--forest) 0%, var(--forest-dark) 100%);
+    border-radius:26px;
+    padding:22px 20px 20px;
+    color:#fff;
+    position:relative;
+    overflow:hidden;
+  }
+  .aqi-card::after{
+    content:'';
+    position:absolute; right:-40px; top:-40px; width:160px; height:160px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,.08), transparent 70%);
+  }
+  .aqi-top{ display:flex; align-items:center; justify-content:space-between; position:relative; z-index:2; }
+  .aqi-top .label{ font-size:12px; font-weight:600; opacity:.8; }
+  .aqi-pill{
+    font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:999px;
+    background:rgba(255,255,255,.16); letter-spacing:.02em;
+  }
+  .aqi-body{ display:flex; align-items:center; gap:18px; margin-top:6px; position:relative; z-index:2; }
+  .aqi-num{ font-size:52px; font-weight:700; line-height:1; }
+  .aqi-num sup{ font-size:16px; font-weight:400; opacity:.65; margin-left:2px; }
+  .aqi-status{ font-size:15px; font-weight:700; margin-top:6px; }
+  .aqi-meta{ font-size:11px; opacity:.75; margin-top:3px; }
+  .leaf-gauge{ flex-shrink:0; }
+
+  .quick-actions{ display:flex; gap:10px; margin-top:16px; }
+  .qa-btn{
+    flex:1; display:flex; align-items:center; gap:9px;
+    background:var(--card); border:1px solid var(--mist); border-radius:16px;
+    padding:12px 12px; cursor:pointer; text-align:left;
+  }
+  .qa-btn .ic{
+    width:34px; height:34px; border-radius:10px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--forest-soft); color:var(--forest);
+  }
+  .qa-btn span{ font-size:12px; font-weight:700; line-height:1.2; }
+
+  .map-card{
+    margin-top:2px; background:var(--card); border:1px solid var(--mist);
+    border-radius:22px; padding:14px; position:relative;
+  }
+  .map-card .map-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .map-card .map-head h4{ font-size:13px; font-weight:700; }
+  .map-card .map-head .legend{ display:flex; gap:8px; font-size:9.5px; color:var(--muted); }
+  .map-card .map-head .legend i{ width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:3px; }
+  .map-svg-wrap{ position:relative; border-radius:16px; overflow:hidden; background:#EAF1EA; }
+  .station{ cursor:pointer; }
+  .station-pulse{ animation:pulse 2.2s infinite ease-out; transform-origin:center; }
+  @keyframes pulse{ 0%{opacity:.55; transform:scale(1);} 100%{opacity:0; transform:scale(2.4);} }
+  .tooltip{
+    position:absolute; background:var(--ink); color:#fff; padding:8px 11px;
+    border-radius:10px; font-size:10.5px; line-height:1.4; pointer-events:none;
+    opacity:0; transition:opacity .15s ease, transform .15s ease; transform:translateY(4px);
+    white-space:nowrap; z-index:10;
+  }
+  .tooltip.show{ opacity:1; transform:translateY(0); }
+  .tooltip b{ font-family:'Space Mono', monospace; }
+
+  .stat-chips{ display:flex; gap:8px; margin-top:16px; }
+  .stat-chip{
+    flex:1; background:var(--card); border:1px solid var(--mist); border-radius:14px;
+    padding:11px 10px; text-align:center;
+  }
+  .stat-chip .v{ font-family:'Space Mono', monospace; font-weight:700; font-size:16px; color:var(--forest-dark); }
+  .stat-chip .l{ font-size:9.5px; color:var(--muted); margin-top:2px; }
+
+  /* ===================== ROUTE ===================== */
+  .page-title{ font-size:18px; font-weight:800; letter-spacing:-.01em; }
+  .page-sub{ font-size:12px; color:var(--muted); margin-top:2px; margin-bottom:16px; }
+
+  .route-form{
+    background:var(--card); border:1px solid var(--mist); border-radius:20px; padding:6px 16px;
+  }
+  .route-field{ display:flex; align-items:center; gap:12px; padding:13px 0; }
+  .route-field:not(:last-child){ border-bottom:1px solid var(--mist); }
+  .route-dot{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .route-dot.a{ background:var(--forest); }
+  .route-dot.b{ background:var(--coral); box-shadow:0 0 0 3px var(--coral-bg); }
+  .route-field input{
+    border:none; outline:none; background:none; font-family:inherit;
+    font-size:13px; font-weight:600; color:var(--ink); width:100%;
+  }
+  .route-field input::placeholder{ color:#A9AFA6; font-weight:500; }
+  .swap-btn{
+    width:30px; height:30px; border-radius:50%; background:var(--paper);
+    border:1px solid var(--mist); display:flex; align-items:center; justify-content:center;
+    cursor:pointer; flex-shrink:0;
+  }
+
+  .find-btn{
+    width:100%; margin-top:14px; background:var(--forest); color:#fff; border:none;
+    padding:14px; border-radius:16px; font-family:inherit; font-weight:700; font-size:13.5px;
+    display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer;
+    transition:background .2s ease;
+  }
+  .find-btn:active{ background:var(--forest-dark); }
+  .find-btn.loading{ pointer-events:none; opacity:.85; }
+
+  .spinner{
+    width:16px; height:16px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.35); border-top-color:#fff;
+    animation:spin .7s linear infinite; display:none;
+  }
+  .find-btn.loading .spinner{ display:inline-block; }
+  .find-btn.loading .btn-txt{ display:none; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .route-results{ display:none; margin-top:18px; }
+  .route-results.show{ display:block; animation:fadeIn .4s ease; }
+
+  .route-opt{
+    background:var(--card); border:2px solid var(--mist); border-radius:18px;
+    padding:14px 15px; margin-bottom:10px; cursor:pointer; transition:border-color .15s ease;
+  }
+  .route-opt.selected{ border-color:var(--forest); background:var(--forest-soft); }
+  .route-opt .ro-top{ display:flex; align-items:center; justify-content:space-between; }
+  .route-opt .ro-name{ font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:6px; }
+  .route-opt .ro-badge{
+    font-size:9px; font-weight:700; padding:3px 8px; border-radius:999px; letter-spacing:.02em;
+  }
+  .ro-badge.warn{ background:var(--coral-bg); color:var(--coral); }
+  .ro-badge.ok{ background:var(--forest-soft); color:var(--forest); }
+  .ro-time{ font-family:'Space Mono', monospace; font-size:19px; font-weight:700; margin-top:8px; }
+  .ro-time span{ font-size:11px; font-weight:400; color:var(--muted); margin-left:3px; }
+  .ro-bar-row{ display:flex; align-items:center; gap:8px; margin-top:9px; }
+  .ro-bar-row .lbl{ font-size:10px; color:var(--muted); width:52px; flex-shrink:0; }
+  .ro-bar-track{ flex:1; height:6px; background:var(--mist); border-radius:99px; overflow:hidden; }
+  .ro-bar-fill{ height:100%; border-radius:99px; }
+  .ro-co2{ font-size:10.5px; color:var(--forest-dark); font-weight:700; margin-top:8px; }
+
+  .nav-start-btn{
+    width:100%; margin-top:8px; background:var(--ink); color:#fff; border:none;
+    padding:13px; border-radius:16px; font-family:inherit; font-weight:700; font-size:13px;
+    cursor:pointer; display:none;
+  }
+  .nav-start-btn.show{ display:block; animation:fadeIn .3s ease; }
+
+  /* ===================== LAPOR ===================== */
+  .upload-box{
+    border:1.6px dashed #B9C4B8; border-radius:20px; padding:20px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:8px; cursor:pointer; background:var(--card); text-align:center;
+    transition:border-color .15s ease;
+  }
+  .upload-box:hover{ border-color:var(--mint); }
+  .upload-box .ic{
+    width:44px; height:44px; border-radius:50%; background:var(--forest-soft);
+    display:flex; align-items:center; justify-content:center; color:var(--forest);
+  }
+  .upload-box p{ font-size:12px; font-weight:700; }
+  .upload-box span{ font-size:10.5px; color:var(--muted); }
+
+  .photo-preview{
+    display:none; position:relative; border-radius:20px; overflow:hidden; height:150px;
+    background:linear-gradient(140deg,#6F8C7C,#33513F);
+  }
+  .photo-preview.show{ display:block; animation:fadeIn .3s ease; }
+  .photo-preview .remove{
+    position:absolute; top:10px; right:10px; width:26px; height:26px; border-radius:50%;
+    background:rgba(15,20,17,.55); display:flex; align-items:center; justify-content:center;
+    color:#fff; cursor:pointer;
+  }
+  .photo-preview .tag{
+    position:absolute; bottom:10px; left:10px; background:rgba(15,20,17,.55);
+    color:#fff; font-size:10px; padding:4px 9px; border-radius:999px; font-weight:600;
+  }
+
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    padding:9px 13px; border-radius:999px; border:1.5px solid var(--mist);
+    background:var(--card); font-size:11.5px; font-weight:600; color:var(--ink);
+    cursor:pointer; transition:all .15s ease;
+  }
+  .chip.selected{ background:var(--forest); border-color:var(--forest); color:#fff; }
+
+  .loc-chip{
+    display:flex; align-items:center; gap:9px; background:var(--card);
+    border:1px solid var(--mist); border-radius:14px; padding:11px 14px; cursor:pointer;
+  }
+  .loc-chip .ic{ color:var(--forest); flex-shrink:0; }
+  .loc-chip .txt{ flex:1; }
+  .loc-chip .txt b{ display:block; font-size:12px; font-weight:700; }
+  .loc-chip .txt small{ font-size:10px; color:var(--muted); }
+  .loc-chip .change{ font-size:10.5px; color:var(--forest); font-weight:700; }
+
+  textarea{
+    width:100%; border:1px solid var(--mist); border-radius:16px; padding:13px 14px;
+    font-family:inherit; font-size:12.5px; resize:none; height:78px; outline:none;
+    background:var(--card); color:var(--ink);
+  }
+  textarea::placeholder{ color:#A9AFA6; }
+  .char-count{ text-align:right; font-size:10px; color:var(--muted); margin-top:5px; }
+
+  .submit-btn{
+    width:100%; margin-top:16px; background:var(--forest); color:#fff; border:none;
+    padding:14px; border-radius:16px; font-family:inherit; font-weight:700; font-size:13.5px;
+    cursor:pointer; transition:opacity .2s ease;
+  }
+  .submit-btn:disabled{ opacity:.4; cursor:not-allowed; }
+
+  .toast{
+    position:absolute; left:20px; right:20px; bottom:96px; z-index:50;
+    background:var(--ink); color:#fff; padding:13px 16px; border-radius:14px;
+    display:flex; align-items:center; gap:10px; font-size:12px; font-weight:600;
+    opacity:0; transform:translateY(10px); pointer-events:none; transition:all .28s ease;
+  }
+  .toast.show{ opacity:1; transform:translateY(0); }
+  .toast .ic{
+    width:22px; height:22px; border-radius:50%; background:var(--mint);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+
+  .report-item{
+    display:flex; align-items:center; gap:11px; padding:12px 0;
+    border-bottom:1px solid var(--mist);
+  }
+  .report-item:last-child{ border-bottom:none; }
+  .report-item .ic{
+    width:36px; height:36px; border-radius:10px; background:var(--forest-soft);
+    display:flex; align-items:center; justify-content:center; color:var(--forest); flex-shrink:0;
+  }
+  .report-item .info{ flex:1; min-width:0; }
+  .report-item .info b{ font-size:12px; font-weight:700; display:block; }
+  .report-item .info small{ font-size:10.5px; color:var(--muted); }
+  .status-badge{ font-size:9.5px; font-weight:700; padding:4px 9px; border-radius:999px; white-space:nowrap; }
+  .status-badge.done{ background:var(--forest-soft); color:var(--forest-dark); }
+  .status-badge.progress{ background:var(--amber-bg); color:var(--amber); }
+
+  /* ===================== STATISTIK ===================== */
+  .stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat-card{
+    background:var(--card); border:1px solid var(--mist); border-radius:18px; padding:14px;
+  }
+  .stat-card .ic{ color:var(--forest); margin-bottom:16px; }
+  .stat-card .v{ font-family:'Space Mono', monospace; font-size:22px; font-weight:700; }
+  .stat-card .v small{ font-size:12px; font-weight:400; }
+  .stat-card .l{ font-size:10.5px; color:var(--muted); margin-top:3px; line-height:1.3; }
+
+  .chart-card{
+    background:var(--card); border:1px solid var(--mist); border-radius:20px; padding:16px 14px 10px;
+    margin-top:16px;
+  }
+  .chart-card .ch-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .chart-card .ch-head h4{ font-size:12.5px; font-weight:700; }
+  .chart-card .ch-head .trend{ font-size:10.5px; color:var(--forest); font-weight:700; }
+  .chart-days{ display:flex; justify-content:space-between; margin-top:2px; padding:0 4px; }
+  .chart-days span{ font-size:9px; color:var(--muted); font-family:'Space Mono', monospace; }
+
+  .leader-card{
+    background:var(--card); border:1px solid var(--mist); border-radius:20px; padding:6px 16px;
+    margin-top:16px;
+  }
+  .leader-item{ display:flex; align-items:center; gap:12px; padding:12px 0; }
+  .leader-item:not(:last-child){ border-bottom:1px solid var(--mist); }
+  .leader-rank{
+    width:26px; height:26px; border-radius:50%; background:var(--paper);
+    display:flex; align-items:center; justify-content:center; font-family:'Space Mono', monospace;
+    font-size:11px; font-weight:700; color:var(--forest-dark); flex-shrink:0;
+  }
+  .leader-item:first-child .leader-rank{ background:var(--forest); color:#fff; }
+  .leader-info{ flex:1; }
+  .leader-info b{ font-size:12px; font-weight:700; display:block; }
+  .leader-info small{ font-size:10px; color:var(--muted); }
+  .leader-aqi{ font-family:'Space Mono', monospace; font-size:13px; font-weight:700; color:var(--forest); }
+
+  .bottom-pad{ height:8px; }
+
+  /* ===================== NOTIFICATIONS ===================== */
+  .notif-panel{
+    position:absolute; inset:0; z-index:60;
+    background:var(--paper); overflow:hidden;
+    display:flex; flex-direction:column;
+    transform:translateX(100%);
+    transition:transform .32s cubic-bezier(.4,0,.2,1);
+  }
+  .notif-panel.show{ transform:translateX(0); }
+  .notif-head{
+    display:flex; align-items:center; gap:12px;
+    padding:calc(env(safe-area-inset-top, 0px) + 18px) 20px 14px;
+    border-bottom:1px solid var(--mist); flex-shrink:0;
+  }
+  .notif-head .back{
+    width:34px; height:34px; border-radius:50%; background:var(--card);
+    border:1px solid var(--mist); display:flex; align-items:center; justify-content:center; cursor:pointer;
+    flex-shrink:0;
+  }
+  .notif-head h3{ font-size:15px; font-weight:800; flex:1; }
+  .notif-head .mark-read{ font-size:11px; font-weight:700; color:var(--forest); cursor:pointer; }
+  .notif-list{ flex:1; overflow-y:auto; padding:6px 16px 24px; }
+  .notif-group-label{
+    font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--muted); margin:16px 4px 8px;
+  }
+  .notif-item{
+    display:flex; gap:12px; padding:12px 10px; border-radius:16px; position:relative;
+  }
+  .notif-item.unread{ background:var(--forest-soft); }
+  .notif-item .ic{
+    width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .notif-item .ic.warn{ background:var(--coral-bg); color:var(--coral); }
+  .notif-item .ic.ok{ background:#DCEBE2; color:var(--forest); }
+  .notif-item .ic.info{ background:#E7ECF5; color:#4C6FA8; }
+  .notif-item .ic.trophy{ background:var(--amber-bg); color:var(--amber); }
+  .notif-item .body{ flex:1; min-width:0; padding-right:10px; }
+  .notif-item .body b{ font-size:12.5px; font-weight:700; display:block; }
+  .notif-item .body p{ font-size:11px; color:var(--muted); margin-top:3px; line-height:1.45; }
+  .notif-item .time{ font-size:9.5px; color:var(--muted); margin-top:6px; font-family:'Space Mono', monospace; }
+  .notif-item .unread-dot{
+    position:absolute; top:16px; right:8px; width:7px; height:7px; border-radius:50%; background:var(--coral);
+  }
+</style>
+</head>
+<body>
+
+  <div class="app">
+
+      <!-- app bar -->
+      <div class="appbar">
+        <div class="brand">
+          <svg class="mark" viewBox="0 0 40 40" fill="none">
+            <ellipse cx="20" cy="19" rx="14" ry="17" transform="rotate(-24 20 19)" stroke="#0B5D3B" stroke-width="3.4"/>
+            <path d="M11 12 L16 17 L21 21 L26 30" stroke="#4FA97C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <circle cx="11" cy="12" r="2.6" fill="#0B5D3B"/><circle cx="16" cy="17" r="2.4" fill="#4FA97C"/>
+            <circle cx="21" cy="21" r="2.4" fill="#4FA97C"/><circle cx="26" cy="30" r="2.6" fill="#0B5D3B"/>
+          </svg>
+          <div class="title" id="appbar-title">Bogor LEZ AI<small>Smart City Bogor</small></div>
+        </div>
+        <div class="bell-btn" onclick="openNotif()"><div class="dot" id="bellDot"></div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.7 21a2 2 0 01-3.4 0" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+
+      <!-- tabs -->
+      <div class="tabs">
+
+        <!-- ===== HOME ===== -->
+        <div class="tab active" id="tab-home">
+          <div class="greeting" id="greeting">Selamat pagi, Warga Bogor</div>
+          <div class="greeting-sub">Ini kondisi udara di sekitar Anda hari ini</div>
+
+          <div class="aqi-card">
+            <div class="aqi-top">
+              <div class="label">INDEKS KUALITAS UDARA</div>
+              <div class="aqi-pill">Kebun Raya Bogor</div>
+            </div>
+            <div class="aqi-body">
+              <svg class="leaf-gauge" width="88" height="92" viewBox="0 0 88 92" fill="none">
+                <ellipse cx="44" cy="42" rx="30" ry="37" transform="rotate(-22 44 42)" stroke="rgba(255,255,255,.28)" stroke-width="5"/>
+                <path d="M44 42 m-30 -37 a30 37 -22 1 1 -1 2" stroke="none"/>
+                <path id="gaugeArc" d="M20 15 A30 37 -22 0 1 60 68" stroke="#9FD3B7" stroke-width="5" stroke-linecap="round" fill="none"/>
+                <path d="M22 24 L32 34 L42 40 L52 58" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".9"/>
+                <circle cx="22" cy="24" r="3" fill="#fff"/><circle cx="32" cy="34" r="2.6" fill="#9FD3B7"/>
+                <circle cx="42" cy="40" r="2.6" fill="#9FD3B7"/><circle cx="52" cy="58" r="3" fill="#fff"/>
+              </svg>
+              <div>
+                <div class="aqi-num">38<sup>AQI</sup></div>
+                <div class="aqi-status">Baik ✓</div>
+                <div class="aqi-meta">Diperbarui 5 menit lalu</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-actions">
+            <div class="qa-btn" onclick="goTo('route')">
+              <div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="6" cy="19" r="2.5" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="5" r="2.5" stroke="currentColor" stroke-width="2"/><path d="M6 16.5V13a4 4 0 014-4h4a4 4 0 004-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+              <span>Cari Rute<br>Rendah Emisi</span>
+            </div>
+            <div class="qa-btn" onclick="goTo('lapor')">
+              <div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 4h11l-2.5 4L16 12H5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+              <span>Lapor<br>Pelanggaran</span>
+            </div>
+          </div>
+
+          <div class="section-title">Peta Zona Rendah Emisi</div>
+          <div class="map-card">
+            <div class="map-head">
+              <h4>Bogor Tengah — Live</h4>
+              <div class="legend"><span><i style="background:#4FA97C"></i>Baik</span><span><i style="background:#D99A32"></i>Sedang</span><span><i style="background:#D96A3A"></i>Buruk</span></div>
+            </div>
+            <div class="map-svg-wrap">
+              <svg width="100%" height="188" viewBox="0 0 320 188" id="mapSvg">
+                <path d="M0 130 Q 90 100 160 118 T 320 100" stroke="#DCE6DC" stroke-width="14" fill="none"/>
+                <path d="M60 0 Q 90 90 70 188" stroke="#DCE6DC" stroke-width="10" fill="none"/>
+                <path d="M230 0 Q 200 80 250 188" stroke="#DCE6DC" stroke-width="10" fill="none"/>
+                <ellipse cx="150" cy="100" rx="72" ry="58" fill="#CFE3D5" opacity=".7"/>
+                <ellipse cx="150" cy="100" rx="72" ry="58" stroke="#0B5D3B" stroke-width="1.6" stroke-dasharray="5 5" fill="none"/>
+                <text x="150" y="103" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#0B5D3B" font-weight="700">ZONA LEZ</text>
+              </svg>
+              <div id="tooltip" class="tooltip"></div>
+            </div>
+          </div>
+
+          <div class="stat-chips">
+            <div class="stat-chip"><div class="v">4</div><div class="l">Zona Aktif</div></div>
+            <div class="stat-chip"><div class="v">27</div><div class="l">Laporan/Hari</div></div>
+            <div class="stat-chip"><div class="v">46</div><div class="l">Rata² AQI</div></div>
+          </div>
+          <div class="bottom-pad"></div>
+        </div>
+
+        <!-- ===== ROUTE ===== -->
+        <div class="tab" id="tab-route">
+          <div class="page-title">Rute Rendah Emisi</div>
+          <div class="page-sub">Biarkan AI memilihkan rute yang menghindari zona emisi tinggi</div>
+
+          <div class="route-form">
+            <div class="route-field">
+              <div class="route-dot a"></div>
+              <input type="text" id="fromInput" value="Lokasi Anda saat ini">
+            </div>
+            <div class="route-field">
+              <div class="route-dot b"></div>
+              <input type="text" id="toInput" placeholder="Mau ke mana?" value="Kebun Raya Bogor">
+            </div>
+          </div>
+
+          <button class="find-btn" id="findBtn" onclick="findRoute()">
+            <span class="btn-txt">Cari Rute dengan AI</span>
+            <div class="spinner"></div>
+          </button>
+
+          <div class="route-results" id="routeResults">
+            <div class="section-title" style="margin-top:20px;">2 opsi rute ditemukan</div>
+
+            <div class="route-opt" id="opt1" onclick="selectRoute(1)">
+              <div class="ro-top">
+                <div class="ro-name">🚗 Rute Tercepat</div>
+                <div class="ro-badge warn">Lewat Zona LEZ</div>
+              </div>
+              <div class="ro-time">18 <span>menit · 4.2 km</span></div>
+              <div class="ro-bar-row"><span class="lbl">Emisi</span><div class="ro-bar-track"><div class="ro-bar-fill" style="width:82%; background:var(--coral)"></div></div></div>
+            </div>
+
+            <div class="route-opt selected" id="opt2" onclick="selectRoute(2)">
+              <div class="ro-top">
+                <div class="ro-name">🌿 Rekomendasi AI</div>
+                <div class="ro-badge ok">Bebas Zona LEZ</div>
+              </div>
+              <div class="ro-time">23 <span>menit · 5.1 km</span></div>
+              <div class="ro-bar-row"><span class="lbl">Emisi</span><div class="ro-bar-track"><div class="ro-bar-fill" style="width:28%; background:var(--mint)"></div></div></div>
+              <div class="ro-co2">↓ Hemat 2.1 kg CO₂ dibanding rute tercepat</div>
+            </div>
+
+            <button class="nav-start-btn show" onclick="startNav()">Mulai Navigasi</button>
+          </div>
+        </div>
+
+        <!-- ===== LAPOR ===== -->
+        <div class="tab" id="tab-lapor">
+          <div class="page-title">Lapor Pelanggaran</div>
+          <div class="page-sub">Bantu jaga kualitas udara Bogor dengan melapor</div>
+
+          <div class="upload-box" id="uploadBox" onclick="addPhoto()">
+            <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 012-2h1.5l1-2h7l1 2H18a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="2"/></svg></div>
+            <p>Tambahkan Foto</p>
+            <span>Ketuk untuk mengambil gambar bukti</span>
+          </div>
+          <div class="photo-preview" id="photoPreview">
+            <div class="remove" onclick="removePhoto(event)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+            </div>
+            <div class="tag">bukti-01.jpg</div>
+          </div>
+
+          <div class="section-title" style="margin-top:18px;">Jenis Pelanggaran</div>
+          <div class="chip-row">
+            <div class="chip" onclick="selectChip(this)">Kendaraan Emisi Tinggi</div>
+            <div class="chip" onclick="selectChip(this)">Bakar Sampah Terbuka</div>
+            <div class="chip" onclick="selectChip(this)">Asap Industri</div>
+            <div class="chip" onclick="selectChip(this)">Lainnya</div>
+          </div>
+
+          <div class="section-title">Lokasi</div>
+          <div class="loc-chip" onclick="changeLoc()">
+            <svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="2"/></svg>
+            <div class="txt"><b id="locName">Jl. Pajajaran, Bogor Tengah</b><small>Terdeteksi otomatis</small></div>
+            <div class="change">Ubah</div>
+          </div>
+
+          <div class="section-title">Deskripsi</div>
+          <textarea id="descInput" maxlength="180" placeholder="Ceritakan apa yang Anda lihat…" oninput="updateCount()"></textarea>
+          <div class="char-count"><span id="charCount">0</span>/180</div>
+
+          <button class="submit-btn" id="submitBtn" disabled onclick="submitReport()">Kirim Laporan</button>
+
+          <div class="section-title">Laporan Saya</div>
+          <div id="reportList">
+            <div class="report-item">
+              <div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 012-2h1.5l1-2h7l1 2H18a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z" stroke="currentColor" stroke-width="2"/></svg></div>
+              <div class="info"><b>Asap industri — Ciluar</b><small>2 hari lalu</small></div>
+              <div class="status-badge done">Selesai</div>
+            </div>
+            <div class="report-item">
+              <div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 012-2h1.5l1-2h7l1 2H18a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z" stroke="currentColor" stroke-width="2"/></svg></div>
+              <div class="info"><b>Truk tanpa filter emisi</b><small>5 hari lalu</small></div>
+              <div class="status-badge progress">Diproses</div>
+            </div>
+          </div>
+          <div class="bottom-pad"></div>
+
+          <div class="toast" id="toast">
+            <div class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            Laporan terkirim. Terima kasih, Bogor lebih bersih!
+          </div>
+        </div>
+
+        <!-- ===== STATISTIK ===== -->
+        <div class="tab" id="tab-stats">
+          <div class="page-title">Dampak & Statistik</div>
+          <div class="page-sub">Kontribusi warga untuk udara Bogor yang lebih baik</div>
+
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 17l6-6 4 4 8-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="v" id="statAqi">0</div>
+              <div class="l">Rata-rata AQI bulan ini</div>
+            </div>
+            <div class="stat-card">
+              <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 012-2h1.5l1-2h7l1 2H18a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z" stroke="currentColor" stroke-width="2"/></svg></div>
+              <div class="v" id="statReports">0</div>
+              <div class="l">Laporan warga terkirim</div>
+            </div>
+            <div class="stat-card">
+              <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2C8 6 5 10 5 14a7 7 0 0014 0c0-4-3-8-7-12z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+              <div class="v" id="statCo2">0<small> ton</small></div>
+              <div class="l">CO₂ tereduksi lewat rute AI</div>
+            </div>
+            <div class="stat-card">
+              <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.4" stroke="currentColor" stroke-width="2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17.5" cy="9.5" r="2.6" stroke="currentColor" stroke-width="1.8"/></svg></div>
+              <div class="v" id="statUsers">0</div>
+              <div class="l">Warga aktif berpartisipasi</div>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="ch-head"><h4>Tren AQI 7 Hari Terakhir</h4><div class="trend">↓ 12%</div></div>
+            <svg width="100%" height="80" viewBox="0 0 280 80">
+              <polyline points="0,40 40,30 80,45 120,25 160,35 200,20 240,28 280,15" fill="none" stroke="var(--mint)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+              <polyline points="0,40 40,30 80,45 120,25 160,35 200,20 240,28 280,15 280,80 0,80" fill="url(#gradFill)" opacity=".25" stroke="none"/>
+              <defs><linearGradient id="gradFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FA97C"/><stop offset="1" stop-color="#4FA97C" stop-opacity="0"/></linearGradient></defs>
+              <circle cx="280" cy="15" r="3.5" fill="#0B5D3B"/>
+            </svg>
+            <div class="chart-days"><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span><span>MIN</span></div>
+          </div>
+
+          <div class="leader-card">
+            <div class="section-title first" style="margin:14px 0 2px;">Zona Terbersih Minggu Ini</div>
+            <div class="leader-item">
+              <div class="leader-rank">1</div>
+              <div class="leader-info"><b>Kebun Raya Bogor</b><small>Zona Selatan</small></div>
+              <div class="leader-aqi">32</div>
+            </div>
+            <div class="leader-item">
+              <div class="leader-rank">2</div>
+              <div class="leader-info"><b>Tugu Kujang</b><small>Zona Tengah</small></div>
+              <div class="leader-aqi">39</div>
+            </div>
+            <div class="leader-item">
+              <div class="leader-rank">3</div>
+              <div class="leader-info"><b>Situ Gede</b><small>Zona Barat</small></div>
+              <div class="leader-aqi">41</div>
+            </div>
+          </div>
+          <div class="bottom-pad"></div>
+        </div>
+
+      </div>
+
+      <!-- bottom nav -->
+      <div class="navbar">
+        <button class="nav-btn active" data-tab="home" onclick="goTo('home')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1v-9z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          Beranda
+        </button>
+        <button class="nav-btn" data-tab="route" onclick="goTo('route')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="6" cy="19" r="2.2" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="5" r="2.2" stroke="currentColor" stroke-width="2"/><path d="M6 16.8V13a4 4 0 014-4h4a4 4 0 004-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Rute AI
+        </button>
+        <button class="nav-btn" data-tab="lapor" onclick="goTo('lapor')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 4h11l-2.5 4L16 12H5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          Lapor
+        </button>
+        <button class="nav-btn" data-tab="stats" onclick="goTo('stats')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M12 20V4M20 20v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Statistik
+        </button>
+      </div>
+
+      <!-- ===== NOTIFICATIONS PANEL ===== -->
+      <div class="notif-panel" id="notifPanel">
+        <div class="notif-head">
+          <div class="back" onclick="closeNotif()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Notifikasi</h3>
+          <div class="mark-read" onclick="markAllRead()">Tandai dibaca</div>
+        </div>
+        <div class="notif-list" id="notifList">
+          <div class="notif-group-label">Hari Ini</div>
+
+          <div class="notif-item unread">
+            <div class="ic warn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3l10 18H2L12 3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg></div>
+            <div class="body">
+              <b>Kualitas Udara Memburuk</b>
+              <p>AQI di Jl. Pajajaran naik ke 88 (Tidak Sehat). Hindari area ini bila memungkinkan.</p>
+              <div class="time">10 menit lalu</div>
+            </div>
+            <div class="unread-dot"></div>
+          </div>
+
+          <div class="notif-item unread">
+            <div class="ic ok"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="6" cy="19" r="2.2" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="5" r="2.2" stroke="currentColor" stroke-width="2"/><path d="M6 16.8V13a4 4 0 014-4h4a4 4 0 004-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="body">
+              <b>Rute Rendah Emisi Tersedia</b>
+              <p>AI menemukan rute baru menuju Kebun Raya Bogor yang hemat 15% emisi.</p>
+              <div class="time">3 jam lalu</div>
+            </div>
+            <div class="unread-dot"></div>
+          </div>
+
+          <div class="notif-item unread">
+            <div class="ic info"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 4h11l-2.5 4L16 12H5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+            <div class="body">
+              <b>Laporan Anda Sedang Diproses</b>
+              <p>Laporan "Truk tanpa filter emisi" sedang ditinjau oleh tim kami.</p>
+              <div class="time">5 jam lalu</div>
+            </div>
+            <div class="unread-dot"></div>
+          </div>
+
+          <div class="notif-group-label">Kemarin</div>
+
+          <div class="notif-item">
+            <div class="ic trophy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M8 4h8v5a4 4 0 01-8 0V4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 5H5a3 3 0 003 3M16 5h3a3 3 0 01-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 13v3M9 20h6M10 16.5h4v3.5h-4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+            <div class="body">
+              <b>Zona Anda Naik Peringkat!</b>
+              <p>Kebun Raya Bogor kini urutan #1 zona terbersih minggu ini.</p>
+              <div class="time">Kemarin, 18:40</div>
+            </div>
+          </div>
+
+          <div class="notif-item">
+            <div class="ic ok"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="body">
+              <b>Laporan Selesai Ditindaklanjuti</b>
+              <p>Laporan "Asap industri — Ciluar" telah ditindaklanjuti oleh petugas DLH.</p>
+              <div class="time">Kemarin, 09:12</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+  </div>
+
+<script>
+  // ---- greeting ----
+  (function(){
+    const h = new Date().getHours();
+    const g = h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+    document.getElementById('greeting').textContent = g + ', Warga Bogor';
+  })();
+
+  const titles = { home:'Bogor LEZ AI', route:'Rute AI', lapor:'Lapor Pelanggaran', stats:'Statistik' };
+
+  function goTo(name){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById('tab-'+name).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+    const t = document.getElementById('appbar-title');
+    if(name==='home'){ t.innerHTML = 'Bogor LEZ AI<small>Smart City Bogor</small>'; }
+    else { t.innerHTML = titles[name] + '<small>Smart City Bogor</small>'; }
+    if(name==='stats') animateStats();
+  }
+
+  // ---- notifications ----
+  function openNotif(){ document.getElementById('notifPanel').classList.add('show'); }
+  function closeNotif(){ document.getElementById('notifPanel').classList.remove('show'); }
+  function markAllRead(){
+    document.querySelectorAll('.notif-item.unread').forEach(el=>el.classList.remove('unread'));
+    document.querySelectorAll('.unread-dot').forEach(d=>d.remove());
+    const bd = document.getElementById('bellDot');
+    if(bd) bd.style.display = 'none';
+  }
+
+  // ---- map stations ----
+  const stations = [
+    {name:'Kebun Raya Bogor', aqi:32, status:'Baik', color:'#4FA97C', x:150, y:70},
+    {name:'Simpang Air Mancur', aqi:64, status:'Sedang', color:'#D99A32', x:210, y:120},
+    {name:'Jl. Pajajaran', aqi:88, status:'Tidak Sehat', color:'#D96A3A', x:110, y:140},
+    {name:'Tugu Kujang', aqi:39, status:'Baik', color:'#4FA97C', x:250, y:70},
+  ];
+  const mapSvg = document.getElementById('mapSvg');
+  const tooltip = document.getElementById('tooltip');
+  stations.forEach(s=>{
+    const ns = 'http://www.w3.org/2000/svg';
+    const g = document.createElementNS(ns,'g');
+    g.setAttribute('class','station');
+    g.innerHTML = `
+      <circle class="station-pulse" cx="${s.x}" cy="${s.y}" r="7" fill="${s.color}"></circle>
+      <circle cx="${s.x}" cy="${s.y}" r="6.5" fill="${s.color}" stroke="#fff" stroke-width="2.2"></circle>`;
+    g.addEventListener('click', (e)=>{
+      const wrap = mapSvg.parentElement.getBoundingClientRect();
+      const pt = mapSvg.createSVGPoint(); pt.x=s.x; pt.y=s.y;
+      const ctm = mapSvg.getScreenCTM();
+      const p = pt.matrixTransform(ctm);
+      tooltip.innerHTML = `<b>${s.aqi}</b> · ${s.status}<br>${s.name}`;
+      tooltip.style.left = (p.x - wrap.left - 55) + 'px';
+      tooltip.style.top = (p.y - wrap.top - 54) + 'px';
+      tooltip.classList.add('show');
+      clearTimeout(window._ttTimer);
+      window._ttTimer = setTimeout(()=>tooltip.classList.remove('show'), 2600);
+      e.stopPropagation();
+    });
+    mapSvg.appendChild(g);
+  });
+
+  // ---- route ----
+  function findRoute(){
+    const btn = document.getElementById('findBtn');
+    btn.classList.add('loading');
+    document.getElementById('routeResults').classList.remove('show');
+    setTimeout(()=>{
+      btn.classList.remove('loading');
+      document.getElementById('routeResults').classList.add('show');
+    }, 1100);
+  }
+  function selectRoute(n){
+    document.getElementById('opt1').classList.toggle('selected', n===1);
+    document.getElementById('opt2').classList.toggle('selected', n===2);
+  }
+  function startNav(){
+    const btn = event.target;
+    const old = btn.textContent;
+    btn.textContent = 'Navigasi dimulai ✓';
+    setTimeout(()=>btn.textContent = old, 1800);
+  }
+
+  // ---- lapor ----
+  function addPhoto(){
+    document.getElementById('uploadBox').style.display = 'none';
+    document.getElementById('photoPreview').classList.add('show');
+    validateForm();
+  }
+  function removePhoto(e){
+    e.stopPropagation();
+    document.getElementById('uploadBox').style.display = 'flex';
+    document.getElementById('photoPreview').classList.remove('show');
+    validateForm();
+  }
+  let selectedChip = null;
+  function selectChip(el){
+    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedChip = el.textContent;
+    validateForm();
+  }
+  const locs = ['Jl. Pajajaran, Bogor Tengah','Jl. Sudirman, Bogor Tengah','Simpang Air Mancur, Bogor Tengah'];
+  let locIdx = 0;
+  function changeLoc(){
+    locIdx = (locIdx+1) % locs.length;
+    document.getElementById('locName').textContent = locs[locIdx];
+  }
+  function updateCount(){
+    const v = document.getElementById('descInput').value;
+    document.getElementById('charCount').textContent = v.length;
+    validateForm();
+  }
+  function validateForm(){
+    document.getElementById('submitBtn').disabled = !selectedChip;
+  }
+  function submitReport(){
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'), 2600);
+
+    const list = document.getElementById('reportList');
+    const item = document.createElement('div');
+    item.className = 'report-item';
+    item.style.opacity = 0;
+    item.innerHTML = `
+      <div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 012-2h1.5l1-2h7l1 2H18a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z" stroke="currentColor" stroke-width="2"/></svg></div>
+      <div class="info"><b>${selectedChip}</b><small>Baru saja</small></div>
+      <div class="status-badge progress">Diproses</div>`;
+    list.prepend(item);
+    requestAnimationFrame(()=>{ item.style.transition='opacity .4s ease'; item.style.opacity = 1; });
+
+    // reset form
+    document.getElementById('uploadBox').style.display = 'flex';
+    document.getElementById('photoPreview').classList.remove('show');
+    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));
+    selectedChip = null;
+    document.getElementById('descInput').value = '';
+    updateCount();
+    validateForm();
+  }
+
+  // ---- stats count-up ----
+  let statsAnimated = false;
+  function animateStats(){
+    if(statsAnimated) return;
+    statsAnimated = true;
+    countUp('statAqi', 46, 900);
+    countUp('statReports', 128, 1000);
+    countUpDecimal('statCo2', 3.4, 1000);
+    countUp('statUsers', 2340, 1100);
+  }
+  function countUp(id, end, dur){
+    const el = document.getElementById(id);
+    const start = performance.now();
+    function step(now){
+      const p = Math.min((now-start)/dur, 1);
+      const val = Math.floor(p*end);
+      el.textContent = val.toLocaleString('id-ID');
+      if(p<1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  function countUpDecimal(id, end, dur){
+    const el = document.getElementById(id);
+    const start = performance.now();
+    function step(now){
+      const p = Math.min((now-start)/dur, 1);
+      const val = (p*end).toFixed(1);
+      el.innerHTML = val + '<small> ton</small>';
+      if(p<1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+</script>
+</body>
+</html>
